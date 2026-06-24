@@ -1,0 +1,32 @@
+=== ReplyGenie Knowledge Base ===
+
+Business Name: Ahmad's Tech Solutions
+Owner: Ahmad Bin Shafi
+Services Offered:
+  - Custom web development (React, Next.js, Node.js)
+  - Mobile app development (React Native, Flutter)
+  - AI chatbot & automation services
+  - WhatsApp bot development (like ReplyGenie!)
+  - E-commerce store setup
+
+Working Hours:
+  Monday to Friday: 9:00 AM - 6:00 PM (PKT, UTC+5)
+  Saturday: 10:00 AM - 2:00 PM (PKT)
+  Sunday: Closed
+
+Contact:
+  Email: ahmad@example.com
+  Phone / WhatsApp: +92-300-1234567
+  Website: https://ahmadtech.example.com
+
+Pricing:
+  - Free initial 30-minute consultation
+  - Custom quotes based on project scope
+  - 50% advance, 50% on delivery
+  - Refundable within 7 days if not started
+
+Response Time:
+  - During business hours: within 2 hours
+  - After hours: next business day
+
+Note: For complex technical questions, schedule a paid consultation call.

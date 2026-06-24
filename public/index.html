@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReplyGenie - WhatsApp Auto-Responder</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --bg-soft: #131826;
+      --card: rgba(20, 27, 45, 0.7);
+      --card-border: rgba(99, 102, 241, 0.15);
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --text-dim: #6b7280;
+      --primary: #6366f1;
+      --primary-glow: rgba(99, 102, 241, 0.4);
+      --accent: #22d3ee;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #22d3ee 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.08), transparent 40%),
+        radial-gradient(circle at 100% 100%, rgba(34, 211, 238, 0.06), transparent 40%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* ---------- Header ---------- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      padding: 20px 24px;
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 8px 24px var(--primary-glow);
+    }
+
+    .brand-text h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .creator {
+      font-size: 12px;
+      color: var(--text-dim);
+      text-align: right;
+    }
+
+    .creator strong {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    /* ---------- Status Grid ---------- */
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      transition: border-color 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .card-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .card-value {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    /* Status indicator */
+    .status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .status-dot.connected { background: var(--success); box-shadow: 0 0 12px var(--success); animation: pulse 2s infinite; }
+    .status-dot.disconnected { background: var(--danger); }
+    .status-dot.starting, .status-dot.connecting { background: var(--warning); animation: pulse 1s infinite; }
+    .status-dot.error { background: var(--danger); animation: pulse 0.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .provider-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--primary);
+      margin: 2px 4px 2px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .provider-badge.primary {
+      background: var(--gradient);
+      color: white;
+    }
+
+    .provider-badge.active {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    /* ---------- Main Grid ---------- */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-count {
+      font-size: 11px;
+      color: var(--text-dim);
+      padding: 2px 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+
+    .panel-body {
+      padding: 8px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    .panel-body::-webkit-scrollbar { width: 6px; }
+    .panel-body::-webkit-scrollbar-track { background: transparent; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 3px; }
+
+    /* ---------- Message Bubbles ---------- */
+    .message-row {
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      transition: background 0.15s ease;
+    }
+    .message-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .message-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .message-sender {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .message-time {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .message-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      max-width: 100%;
+    }
+
+    .message-bubble.in {
+      background: rgba(99, 102, 241, 0.08);
+      border-left: 2px solid var(--primary);
+      color: var(--text);
+    }
+
+    .message-bubble.out {
+      background: rgba(16, 185, 129, 0.1);
+      border-left: 2px solid var(--success);
+      color: var(--text);
+    }
+
+    .message-bubble.error {
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 2px solid var(--danger);
+      color: var(--text-soft);
+      font-style: italic;
+    }
+
+    .message-provider {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--accent);
+      margin-top: 6px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    /* ---------- Logs ---------- */
+    .log-row {
+      padding: 6px 12px;
+      font-family: "SF Mono", "Fira Code", Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-soft);
+      border-left: 2px solid transparent;
+      margin-bottom: 2px;
+    }
+
+    .log-row.info { border-left-color: var(--primary); }
+    .log-row.warn { border-left-color: var(--warning); color: var(--warning); }
+    .log-row.error { border-left-color: var(--danger); color: var(--danger); }
+
+    .log-time {
+      color: var(--text-dim);
+      margin-right: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Empty State ---------- */
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    .empty-icon {
+      font-size: 32px;
+      margin-bottom: 8px;
+      opacity: 0.4;
+    }
+
+    /* ---------- Action Buttons ---------- */
+    .actions-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- Tabs ---------- */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 24px;
+      padding: 6px;
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab.active {
+      background: var(--gradient);
+      color: white;
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    /* ---------- QR Code Display ---------- */
+    .qr-display {
+      text-align: center;
+      padding: 24px;
+      background: rgba(99, 102, 241, 0.05);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .qr-display h3 {
+      color: var(--accent);
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .qr-display p {
+      color: var(--text-soft);
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .qr-image {
+      display: inline-block;
+      padding: 16px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .qr-image canvas, .qr-image img {
+      display: block;
+    }
+
+    /* ---------- Settings Form ---------- */
+    .settings-section {
+      margin-bottom: 24px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+    }
+
+    .settings-section h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .settings-row {
+      margin-bottom: 14px;
+    }
+
+    .settings-row label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .settings-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .settings-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .settings-input option {
+      background: var(--bg-soft);
+    }
+
+    textarea.settings-input {
+      resize: vertical;
+      min-height: 80px;
+      font-family: inherit;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      backdrop-filter: blur(20px);
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: rgba(99, 102, 241, 0.3);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: var(--danger);
+    }
+    .btn-danger:hover {
+      border-color: var(--danger);
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ---------- Footer ---------- */
+    .footer {
+      margin-top: 32px;
+      padding: 16px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="logo">⚡</div>
+        <div class="brand-text">
+          <h1>TezJawab</h1>
+          <p>WhatsApp Auto-Responder • A StartNest Product</p>
+        </div>
+      </div>
+      <div class="creator">
+        Created by <strong>Ahmad Bin Shafi</strong><br />
+        <span id="version">v2.0.0</span>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard">📊 Dashboard</button>
+      <button class="tab" data-tab="messages">📨 Messages</button>
+      <button class="tab" data-tab="settings">⚙️ Settings</button>
+      <button class="tab" data-tab="about">ℹ️ About</button>
+    </div>
+
+    <!-- Tab Content: Dashboard -->
+    <div class="tab-content active" id="tab-dashboard">
+
+    <!-- Stats Grid -->
+    <div class="grid-stats">
+      <div class="card">
+        <div class="card-label">Connection Status</div>
+        <div class="card-value" id="status-value">
+          <span class="status-dot starting" id="status-dot"></span>
+          <span id="status-text">Starting...</span>
+        </div>
+        <div class="card-sub" id="status-sub">Connecting to WhatsApp</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Phone Number</div>
+        <div class="card-value" id="phone-value">—</div>
+        <div class="card-sub" id="uptime-sub">Uptime: 0s</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">AI Providers</div>
+        <div class="card-value" style="font-size: 14px; padding-top: 4px;" id="providers-value">
+          <span class="provider-badge primary">—</span>
+        </div>
+        <div class="card-sub" id="active-provider-sub">Active: —</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Messages</div>
+        <div class="card-value">
+          <span id="received-count">0</span> <span style="color: var(--text-dim); font-size: 16px;">/</span>
+          <span style="color: var(--success);" id="replied-count">0</span> <span style="color: var(--text-dim); font-size: 16px;">/</span>
+          <span style="color: var(--danger);" id="failed-count">0</span>
+        </div>
+        <div class="card-sub">Received / Replied / Failed</div>
+      </div>
+    </div>
+
+    <!-- QR Code Display (shown only when bot is connecting / QR is pending) -->
+    <div class="qr-display" id="qr-display" style="display: none;">
+      <h3>📲 Scan QR Code</h3>
+      <p>Open WhatsApp on your phone → Settings → Linked Devices → Link a Device</p>
+      <div class="qr-image" id="qr-image">
+        <canvas id="qr-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions-bar">
+      <button class="btn btn-secondary" id="btn-refresh-kb" title="Force-refresh the website knowledge base">
+        🔄 Refresh Knowledge
+      </button>
+      <button class="btn btn-secondary" id="btn-reset-memory" title="Clear ALL conversation memory">
+        🧹 Clear Memory
+      </button>
+      <button class="btn btn-danger" id="btn-logout" title="Unlink WhatsApp and exit (you'll need to scan a new QR)">
+        🚪 Logout / Switch Number
+      </button>
+    </div>
+
+    <!-- Main Grid: Messages + Logs -->
+    <div class="main-grid">
+      <!-- Messages Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            📨 Message Log
+          </div>
+          <span class="panel-count" id="message-count">0</span>
+        </div>
+        <div class="panel-body" id="messages-body">
+          <div class="empty">
+            <div class="empty-icon">💬</div>
+            <div>No messages yet</div>
+            <div style="margin-top: 4px; font-size: 11px;">Incoming WhatsApp messages will appear here in real-time</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logs Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            📋 Activity Log
+          </div>
+          <span class="panel-count" id="log-count">0</span>
+        </div>
+        <div class="panel-body" id="logs-body">
+          <div class="empty">
+            <div class="empty-icon">📋</div>
+            <div>No activity yet</div>
+            <div style="margin-top: 4px; font-size: 11px;">Bot events will appear here in real-time</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /tab-dashboard -->
+
+    <!-- Tab Content: Messages -->
+    <div class="tab-content" id="tab-messages">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📨 All Messages</div>
+          <span class="panel-count" id="msg-tab-count">0</span>
+        </div>
+        <div class="panel-body" id="messages-tab-body" style="max-height: 70vh;">
+          <div class="empty">
+            <div class="empty-icon">💬</div>
+            <div>No messages yet</div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /tab-messages -->
+
+    <!-- Tab Content: Settings -->
+    <div class="tab-content" id="tab-settings">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">⚙️ Settings</div>
+          <button class="btn btn-secondary" id="btn-save-settings">💾 Save Settings</button>
+        </div>
+        <div class="panel-body" style="padding: 20px;">
+          <div id="settings-form">
+            <p style="color: var(--text-soft); margin-bottom: 20px; font-size: 13px;">
+              Edit your bot configuration. API keys are masked for security - leave them as-is to keep existing values, or type new ones to replace. After saving, click "Restart Bot" below to apply changes.
+            </p>
+
+            <div class="settings-section">
+              <h3>AI Provider</h3>
+              <div class="settings-row">
+                <label>Primary AI Provider</label>
+                <select id="setting-AI_PROVIDER" class="settings-input">
+                  <option value="groq">Groq (Recommended - Fast + Free)</option>
+                  <option value="zai">Z.ai (GLM models)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="xai">x.ai (Grok)</option>
+                  <option value="ollama">Ollama (Local)</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <label>Fallback Providers (comma-separated)</label>
+                <input type="text" id="setting-AI_FALLBACK_PROVIDERS" class="settings-input" placeholder="zai,gemini,xai">
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <h3>API Keys</h3>
+              <div class="settings-row">
+                <label>Z.ai API Key</label>
+                <input type="text" id="setting-ZAI_API_KEY" class="settings-input" placeholder="From z.ai dashboard">
+              </div>
+              <div class="settings-row">
+                <label>Z.ai App ID (optional)</label>
+                <input type="text" id="setting-ZAI_APP_ID" class="settings-input" placeholder="From z.ai dashboard">
+              </div>
+              <div class="settings-row">
+                <label>Groq API Key</label>
+                <input type="text" id="setting-GROQ_API_KEY" class="settings-input" placeholder="From console.groq.com">
+              </div>
+              <div class="settings-row">
+                <label>Google Gemini API Key</label>
+                <input type="text" id="setting-GEMINI_API_KEY" class="settings-input" placeholder="From aistudio.google.com (starts with AIza...)">
+              </div>
+              <div class="settings-row">
+                <label>x.ai API Key</label>
+                <input type="text" id="setting-XAI_API_KEY" class="settings-input" placeholder="From x.ai">
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <h3>Knowledge Base</h3>
+              <div class="settings-row">
+                <label>Knowledge File Path</label>
+                <input type="text" id="setting-KNOWLEDGE_FILE" class="settings-input" placeholder="knowledge.txt">
+              </div>
+              <div class="settings-row">
+                <label>Knowledge URL (your website)</label>
+                <input type="text" id="setting-KNOWLEDGE_URL" class="settings-input" placeholder="https://startnest.pk">
+              </div>
+              <div class="settings-row">
+                <label>Knowledge Refresh (hours)</label>
+                <input type="number" id="setting-KNOWLEDGE_REFRESH_HOURS" class="settings-input" placeholder="6" min="1" max="168">
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <h3>Bot Behavior</h3>
+              <div class="settings-row">
+                <label>System Prompt (bot personality)</label>
+                <textarea id="setting-SYSTEM_PROMPT" class="settings-input" rows="4" placeholder="You are TezJawab, a helpful WhatsApp auto-responder..."></textarea>
+              </div>
+              <div class="settings-row">
+                <label>Max Reply Length</label>
+                <input type="number" id="setting-MAX_REPLY_LENGTH" class="settings-input" placeholder="1000" min="100" max="65536">
+              </div>
+              <div class="settings-row">
+                <label>Response Delay (ms)</label>
+                <input type="number" id="setting-RESPONSE_DELAY_MS" class="settings-input" placeholder="500" min="0" max="60000">
+              </div>
+              <div class="settings-row">
+                <label>Memory Max Messages (per contact)</label>
+                <input type="number" id="setting-MEMORY_MAX_MESSAGES" class="settings-input" placeholder="20" min="0" max="100">
+              </div>
+              <div class="settings-row checkbox-row">
+                <input type="checkbox" id="setting-REPLY_ONLY_GROUP_MENTIONS">
+                <label for="setting-REPLY_ONLY_GROUP_MENTIONS">In groups, only reply when @mentioned</label>
+              </div>
+              <div class="settings-row checkbox-row">
+                <input type="checkbox" id="setting-SEND_TYPING_INDICATOR">
+                <label for="setting-SEND_TYPING_INDICATOR">Show "typing..." indicator</label>
+              </div>
+              <div class="settings-row checkbox-row">
+                <input type="checkbox" id="setting-MEMORY_ENABLED">
+                <label for="setting-MEMORY_ENABLED">Enable conversation memory</label>
+              </div>
+            </div>
+
+            <div style="margin-top: 24px; padding: 16px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px;">
+              <p style="color: var(--warning); font-size: 13px; margin: 0;">
+                ⚠️ After saving settings, click "Restart Bot" to apply changes. The bot will briefly disconnect and reconnect.
+              </p>
+            </div>
+
+            <button class="btn btn-secondary" id="btn-restart-bot" style="margin-top: 16px;">🔄 Restart Bot</button>
+          </div>
+        </div>
+      </div>
+    </div><!-- /tab-settings -->
+
+    <!-- Tab Content: About -->
+    <div class="tab-content" id="tab-about">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">ℹ️ About TezJawab</div>
+        </div>
+        <div class="panel-body" style="padding: 32px; text-align: center;">
+          <div style="font-size: 64px; margin-bottom: 16px;">⚡</div>
+          <h2 style="font-size: 28px; margin-bottom: 8px; background: var(--gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">TezJawab</h2>
+          <p style="color: var(--text-soft); margin-bottom: 4px;">Version 2.0.0</p>
+          <p style="color: var(--text-dim); margin-bottom: 32px;">WhatsApp Auto-Responder Bot</p>
+
+          <div style="text-align: left; max-width: 500px; margin: 0 auto; line-height: 1.8;">
+            <p><strong>Created by:</strong> Ahmad Bin Shafi</p>
+            <p><strong>Company:</strong> StartNest (<a href="https://startnest.pk" onclick="window.open('https://startnest.pk'); return false;" style="color: var(--primary);">startnest.pk</a>)</p>
+            <p><strong>License:</strong> MIT</p>
+
+            <h4 style="margin-top: 24px; margin-bottom: 8px; color: var(--accent);">Features</h4>
+            <ul style="color: var(--text-soft); padding-left: 20px; font-size: 13px;">
+              <li>Multi-provider AI with automatic fallback (Groq → Z.ai → Gemini → x.ai)</li>
+              <li>Per-contact conversation memory (persistent)</li>
+              <li>Live website knowledge base sync</li>
+              <li>Web dashboard with real-time updates</li>
+              <li>System tray + auto-launch on boot</li>
+              <li>Cross-platform: Windows, Mac, Android (Termux)</li>
+              <li>100% config-driven, no hardcoded keys</li>
+            </ul>
+
+            <h4 style="margin-top: 24px; margin-bottom: 8px; color: var(--accent);">Support</h4>
+            <p style="font-size: 13px;">For support, contact your service provider.</p>
+          </div>
+        </div>
+      </div>
+    </div><!-- /tab-about -->
+
+    <div class="footer">
+      TezJawab v2.0.0 &mdash; A StartNest Product &mdash; Created by Ahmad Bin Shafi
+    </div>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------------
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function formatUptime(ms) {
+      const s = Math.floor(ms / 1000);
+      if (s < 60) return s + 's';
+      const m = Math.floor(s / 60);
+      if (m < 60) return m + 'm ' + (s % 60) + 's';
+      const h = Math.floor(m / 60);
+      if (h < 24) return h + 'h ' + (m % 60) + 'm';
+      const d = Math.floor(h / 24);
+      return d + 'd ' + (h % 24) + 'h';
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text || '');
+      return div.innerHTML;
+    }
+
+    function truncate(text, max) {
+      if (!text) return '';
+      if (text.length <= max) return text;
+      return text.slice(0, max) + '...';
+    }
+
+    function statusText(status) {
+      const map = {
+        starting: 'Starting...',
+        connecting: 'Connecting...',
+        connected: 'Connected',
+        disconnected: 'Disconnected',
+        error: 'Error',
+      };
+      return map[status] || status;
+    }
+
+    // ---------------------------------------------------------------------------
+    // Render functions
+    // ---------------------------------------------------------------------------
+
+    function renderStatus(data) {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      const sub = document.getElementById('status-sub');
+
+      dot.className = 'status-dot ' + data.botStatus;
+      text.textContent = statusText(data.botStatus);
+      sub.textContent = data.connectionMessage || (data.botStatus === 'connected' ? 'Bot is live and listening for messages' : 'Connecting to WhatsApp');
+
+      document.getElementById('phone-value').textContent = data.phoneNumber || '—';
+      document.getElementById('uptime-sub').textContent = 'Uptime: ' + formatUptime(data.uptimeMs);
+
+      // Render/clear QR code based on state
+      renderQR(data.qrCode);
+    }
+
+    function renderProviders(data) {
+      const container = document.getElementById('providers-value');
+      const sub = document.getElementById('active-provider-sub');
+
+      let html = '';
+      if (data.primaryProvider) {
+        html += `<span class="provider-badge primary">${escapeHtml(data.primaryProvider)}</span>`;
+      }
+      data.fallbackProviders.forEach(p => {
+        html += `<span class="provider-badge">${escapeHtml(p)}</span>`;
+      });
+      if (!data.primaryProvider) {
+        html = '<span class="provider-badge">—</span>';
+      }
+      container.innerHTML = html;
+
+      if (data.activeProvider) {
+        sub.innerHTML = 'Active: <span style="color: var(--success); font-weight: 600;">' + escapeHtml(data.activeProvider) + '</span>';
+      } else {
+        sub.textContent = 'Active: —';
+      }
+    }
+
+    function renderStats(data) {
+      document.getElementById('received-count').textContent = data.stats.messagesReceived;
+      document.getElementById('replied-count').textContent = data.stats.messagesReplied;
+      document.getElementById('failed-count').textContent = data.stats.messagesFailed;
+    }
+
+    function renderMessages(data) {
+      const body = document.getElementById('messages-body');
+      const count = document.getElementById('message-count');
+      count.textContent = data.messages.length;
+
+      // Also update the Messages tab
+      const tabBody = document.getElementById('messages-tab-body');
+      const tabCount = document.getElementById('msg-tab-count');
+      if (tabCount) tabCount.textContent = data.messages.length;
+
+      if (data.messages.length === 0) {
+        const emptyHtml = `
+          <div class="empty">
+            <div class="empty-icon">💬</div>
+            <div>No messages yet</div>
+            <div style="margin-top: 4px; font-size: 11px;">Incoming WhatsApp messages will appear here in real-time</div>
+          </div>`;
+        body.innerHTML = emptyHtml;
+        if (tabBody) tabBody.innerHTML = emptyHtml;
+        return;
+      }
+
+      const html = data.messages.map(m => {
+        const cls = m.direction === 'in' ? 'in' : (m.direction === 'error' ? 'error' : 'out');
+        const arrow = m.direction === 'in' ? '←' : (m.direction === 'error' ? '⚠' : '→');
+        const providerBadge = m.provider ? `<span class="message-provider">${escapeHtml(m.provider)}</span>` : '';
+
+        return `
+          <div class="message-row">
+            <div class="message-meta">
+              <span class="message-sender">${arrow} ${escapeHtml(m.sender || m.jid)}</span>
+              <span class="message-time">${formatTime(m.timestamp)}</span>
+            </div>
+            <div class="message-bubble ${cls}">${escapeHtml(m.text)}</div>
+            ${providerBadge}
+          </div>
+        `;
+      }).join('');
+      body.innerHTML = html;
+      if (tabBody) tabBody.innerHTML = html;
+    }
+
+    function renderLogs(data) {
+      const body = document.getElementById('logs-body');
+      const count = document.getElementById('log-count');
+      count.textContent = data.logs.length;
+
+      if (data.logs.length === 0) {
+        body.innerHTML = `
+          <div class="empty">
+            <div class="empty-icon">📋</div>
+            <div>No activity yet</div>
+            <div style="margin-top: 4px; font-size: 11px;">Bot events will appear here in real-time</div>
+          </div>`;
+        return;
+      }
+
+      body.innerHTML = data.logs.map(log => `
+        <div class="log-row ${log.level}">
+          <span class="log-time">${formatTime(log.timestamp)}</span>${escapeHtml(log.message)}
+        </div>
+      `).join('');
+    }
+
+    function renderAll(data) {
+      renderStatus(data);
+      renderProviders(data);
+      renderStats(data);
+      renderMessages(data);
+      renderLogs(data);
+    }
+
+    // ---------------------------------------------------------------------------
+    // Initial fetch + SSE subscription
+    // ---------------------------------------------------------------------------
+
+    fetch('/api/state')
+      .then(r => r.json())
+      .then(renderAll)
+      .catch(err => console.error('Initial fetch failed:', err));
+
+    const evtSource = new EventSource('/api/events');
+    evtSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        renderAll(data);
+      } catch (err) {
+        console.error('Failed to parse SSE data:', err);
+      }
+    };
+    evtSource.onerror = () => {
+      console.warn('SSE connection lost - will retry automatically.');
+    };
+
+    // ---------------------------------------------------------------------------
+    // Tab switching
+    // ---------------------------------------------------------------------------
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'settings') loadSettings();
+      });
+    });
+
+    // ---------------------------------------------------------------------------
+    // QR Code rendering (using qrcode.js CDN, falls back to image URL)
+    // ---------------------------------------------------------------------------
+    function renderQR(qrString) {
+      const qrDisplay = document.getElementById('qr-display');
+      const qrCanvas = document.getElementById('qr-canvas');
+      if (!qrString) {
+        qrDisplay.style.display = 'none';
+        return;
+      }
+      qrDisplay.style.display = 'block';
+      // Use Google Charts API as a simple QR renderer (no library needed)
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(qrString);
+      const ctx = qrCanvas.getContext('2d');
+      qrCanvas.width = 240;
+      qrCanvas.height = 240;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        ctx.clearRect(0, 0, 240, 240);
+        ctx.drawImage(img, 0, 0, 240, 240);
+      };
+      img.onerror = () => {
+        // Fallback: draw text saying "look at terminal"
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 240, 240);
+        ctx.fillStyle = 'black';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Check terminal for QR code', 120, 120);
+      };
+      img.src = qrUrl;
+    }
+
+    // ---------------------------------------------------------------------------
+    // Settings load/save
+    // ---------------------------------------------------------------------------
+    async function loadSettings() {
+      try {
+        const r = await fetch('/api/settings');
+        const data = await r.json();
+        if (!data.ok) {
+          showToast('Failed to load settings: ' + (data.error || 'unknown'), 'error');
+          return;
+        }
+        const settings = data.settings;
+        const booleanKeys = ['REPLY_ONLY_GROUP_MENTIONS', 'SEND_TYPING_INDICATOR', 'MEMORY_ENABLED', 'MEMORY_PERSIST'];
+        for (const [key, value] of Object.entries(settings)) {
+          if (key.endsWith('_SET')) continue; // skip helper keys
+          const el = document.getElementById('setting-' + key);
+          if (!el) continue;
+          if (booleanKeys.includes(key)) {
+            el.checked = (value === 'true' || value === true);
+          } else {
+            el.value = value || '';
+          }
+        }
+      } catch (err) {
+        showToast('Failed to load settings: ' + err.message, 'error');
+      }
+    }
+
+    async function saveSettings() {
+      const booleanKeys = ['REPLY_ONLY_GROUP_MENTIONS', 'SEND_TYPING_INDICATOR', 'MEMORY_ENABLED', 'MEMORY_PERSIST'];
+      const settings = {};
+      const keys = [
+        'AI_PROVIDER', 'AI_FALLBACK_PROVIDERS',
+        'ZAI_API_KEY', 'ZAI_APP_ID',
+        'GROQ_API_KEY', 'GEMINI_API_KEY', 'XAI_API_KEY',
+        'KNOWLEDGE_FILE', 'KNOWLEDGE_URL', 'KNOWLEDGE_REFRESH_HOURS',
+        'SYSTEM_PROMPT', 'MAX_REPLY_LENGTH', 'RESPONSE_DELAY_MS', 'MEMORY_MAX_MESSAGES',
+        'REPLY_ONLY_GROUP_MENTIONS', 'SEND_TYPING_INDICATOR', 'MEMORY_ENABLED'
+      ];
+      for (const key of keys) {
+        const el = document.getElementById('setting-' + key);
+        if (!el) continue;
+        settings[key] = booleanKeys.includes(key) ? (el.checked ? 'true' : 'false') : el.value;
+      }
+      try {
+        const r = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ settings }),
+        });
+        const data = await r.json();
+        if (data.ok) {
+          showToast('Settings saved! Click "Restart Bot" to apply changes.', 'success');
+        } else {
+          showToast('Failed to save: ' + (data.error || 'unknown'), 'error');
+        }
+      } catch (err) {
+        showToast('Failed to save: ' + err.message, 'error');
+      }
+    }
+
+    document.getElementById('btn-save-settings').addEventListener('click', saveSettings);
+
+    document.getElementById('btn-restart-bot').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '⏳ Restarting...';
+      try {
+        const r = await fetch('/api/restart', { method: 'POST' });
+        const data = await r.json();
+        if (data.ok) {
+          showToast('Bot is restarting...', 'success');
+        } else {
+          showToast(data.message || 'Restart via dashboard not available. Restart manually (Ctrl+C, npm start).', 'info');
+        }
+      } catch (err) {
+        showToast('Restart failed: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Restart Bot';
+      }
+    });
+
+    // ---------------------------------------------------------------------------
+    // Action button handlers
+    // ---------------------------------------------------------------------------
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.style.cssText = `
+        position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+        padding: 12px 18px; border-radius: 10px; font-size: 13px;
+        background: ${type === 'error' ? 'rgba(239,68,68,0.95)' : type === 'success' ? 'rgba(16,185,129,0.95)' : 'rgba(99,102,241,0.95)'};
+        color: white; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        backdrop-filter: blur(20px); max-width: 400px;
+        animation: slideIn 0.3s ease;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Refresh Knowledge Base
+    document.getElementById('btn-refresh-kb').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '⏳ Refreshing...';
+      try {
+        const r = await fetch('/api/refresh-kb', { method: 'POST' });
+        const data = await r.json();
+        if (data.ok) {
+          showToast(`Knowledge refreshed! URL chars: ${data.status.urlChars}`, 'success');
+        } else {
+          showToast('Refresh failed: ' + (data.error || 'unknown'), 'error');
+        }
+      } catch (err) {
+        showToast('Refresh failed: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Refresh Knowledge';
+      }
+    });
+
+    // Reset Memory
+    document.getElementById('btn-reset-memory').addEventListener('click', async (e) => {
+      if (!confirm('Clear ALL conversation memory for every contact? This cannot be undone.')) return;
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/reset-memory', { method: 'POST' });
+        const data = await r.json();
+        if (data.ok) {
+          showToast('All conversation memory cleared.', 'success');
+        } else {
+          showToast('Failed: ' + (data.error || 'unknown'), 'error');
+        }
+      } catch (err) {
+        showToast('Failed: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Logout
+    document.getElementById('btn-logout').addEventListener('click', async (e) => {
+      const confirmed = confirm(
+        'Are you sure you want to LOGOUT?\n\n' +
+        'This will:\n' +
+        '  • Unlink WhatsApp from this bot\n' +
+        '  • Wipe the saved session (auth_state)\n' +
+        '  • Exit the bot process\n\n' +
+        'To start again, run "npm start" and scan a new QR code with the new number.\n\n' +
+        'Continue?'
+      );
+      if (!confirmed) return;
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '⏳ Logging out...';
+      try {
+        const r = await fetch('/api/logout', { method: 'POST' });
+        const data = await r.json();
+        if (data.ok) {
+          showToast('Logged out. Bot will exit in 2 seconds. Run "npm start" to scan a new QR.', 'success');
+        } else {
+          showToast('Logout failed: ' + (data.error || 'unknown'), 'error');
+          btn.disabled = false;
+          btn.textContent = '🚪 Logout / Switch Number';
+        }
+      } catch (err) {
+        showToast('Logout failed: ' + err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '🚪 Logout / Switch Number';
+      }
+    });
+  </script>
+</body>
+</html>

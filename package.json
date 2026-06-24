@@ -1,0 +1,40 @@
+{
+  "name": "tezjawab",
+  "version": "2.0.0",
+  "description": "TezJawab - WhatsApp Auto-Responder Bot. A StartNest Product. Created by Ahmad Bin Shafi.",
+  "main": "bot.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node bot.js",
+    "dev": "node --watch bot.js",
+    "check": "node --check bot.js && node --check ai.js && node --check config.js && node --check server.js && node --check state.js && node --check memory.js && node --check knowledge.js"
+  },
+  "keywords": [
+    "tezjawab",
+    "whatsapp",
+    "bot",
+    "auto-responder",
+    "baileys",
+    "ai",
+    "zai",
+    "groq",
+    "gemini",
+    "xai",
+    "ollama",
+    "startnest"
+  ],
+  "author": "Ahmad Bin Shafi <ahmad@startnest.pk>",
+  "license": "MIT",
+  "homepage": "https://startnest.pk",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "pino": "^9.5.0",
+    "express": "^4.21.2",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
